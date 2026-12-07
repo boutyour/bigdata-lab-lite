@@ -5,16 +5,34 @@ COMPOSE=${1:?compose command required}
 echo '=== HDFS DataNode report ==='
 report=
 live=
-for ((attempt = 0; attempt < 30; attempt++)); do
-  report=$($COMPOSE exec -T hadoop hdfs dfsadmin -report)
-  live=$(printf '%s\n' "$report" | awk '/^Live datanodes \(/ {value = $3; gsub(/[^0-9]/, "", value); print value; exit}')
-  if [ -z "$live" ] || [ "$live" -ge 2 ]; then
-    break
+report_status=0
+attempt_limit=30
+attempts_made=0
+for ((attempt = 0; attempt < attempt_limit; attempt++)); do
+  attempts_made=$((attempt + 1))
+  if report=$($COMPOSE exec -T hadoop hdfs dfsadmin -report 2>&1); then
+    report_status=0
+    live=$(printf '%s\n' "$report" | awk '/^Live datanodes \(/ {value = $3; gsub(/[^0-9]/, "", value); print value; exit}')
+    if [ -z "$live" ] || [ "$live" -ge 2 ]; then
+      break
+    fi
+  else
+    report_status=$?
+    live=
+    echo "WARNING: hdfs dfsadmin -report failed on attempt $attempts_made/$attempt_limit (exit $report_status)" >&2
   fi
-  sleep 2
+  if [ "$attempts_made" -lt "$attempt_limit" ]; then
+    sleep 2
+  fi
 done
-printf '%s\n' "$report"
 
+if [ "$report_status" -ne 0 ]; then
+  printf '%s\n' "$report" >&2
+  echo "ERROR: hdfs dfsadmin -report failed after $attempts_made attempts (last exit status $report_status)" >&2
+  exit 1
+fi
+
+printf '%s\n' "$report"
 if [ -z "$live" ]; then
   echo 'ERROR: unable to determine number of live DataNodes' >&2
   exit 1
