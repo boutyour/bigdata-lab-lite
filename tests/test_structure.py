@@ -76,10 +76,11 @@ def test_kafka_service_is_bounded_and_ports_local():
         assert "kafka-client:" in (ROOT / f"profiles/{profile}.yaml").read_text()
 
 
-def test_kafka_tp_files_exist():
-    for name in ("producteur.py", "consommateur.py", "batch.py", "shopflow.py", "reinitialiser.py"):
-        assert (ROOT / "tp/kafka-journal" / name).exists()
-    assert (ROOT / "datasets/shopflow/commandes.jsonl").exists()
+def test_kafka_client_mounts_external_tp_dir():
+    # le contenu des TP vit hors de ce dépôt : il est monté depuis TP_DIR
+    for f in ("compose.yaml", "compose.student.yaml"):
+        assert "${TP_DIR:-./mon-tp}:/workspace" in (ROOT / f).read_text()
+    assert not (ROOT / "tp/kafka-journal").exists()
 
 
 def test_kafka_client_image_is_published_and_preinstalled():

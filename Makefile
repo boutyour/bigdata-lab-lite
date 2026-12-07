@@ -1,4 +1,6 @@
 PROFILE ?= 8
+TP_DIR ?= ./mon-tp
+export TP_DIR
 COMPOSE = docker compose -f compose.yaml -f profiles/$(PROFILE)gb.yaml
 STUDENT_COMPOSE = docker compose -f compose.student.yaml -f profiles/$(PROFILE)gb.yaml
 ifeq ($(PROFILE),plus)
@@ -6,13 +8,13 @@ COMPOSE = docker compose -f compose.yaml -f profiles/plus.yaml
 STUDENT_COMPOSE = docker compose -f compose.student.yaml -f profiles/plus.yaml
 endif
 
-.PHONY: help check build build-hadoop build-spark build-hive benchmark-images smoke hadoop-up spark-up integration-up hive-up hive-shell hive-test hive-spark-up hive-spark-test cluster-up down reset status stats images logs-hadoop logs-spark logs-hive test-hdfs test-mapreduce test-spark test-integration student-pull student-hadoop-up student-spark-up student-hive-up student-hive-spark-up student-cluster-up student-down student-status student-test-hdfs student-test-mapreduce student-test-spark student-test-hive student-test-integration student-test-cluster student-test-resources student-test-all student-kafka-up student-kafka-shell student-kafka-reset student-kafka-cli student-test-kafka kafka-up test-kafka
+.PHONY: help check build build-hadoop build-spark build-hive benchmark-images smoke hadoop-up spark-up integration-up hive-up hive-shell hive-test hive-spark-up hive-spark-test cluster-up down reset status stats images logs-hadoop logs-spark logs-hive test-hdfs test-mapreduce test-spark test-integration student-pull student-hadoop-up student-spark-up student-hive-up student-hive-spark-up student-cluster-up student-down student-status student-test-hdfs student-test-mapreduce student-test-spark student-test-hive student-test-integration student-test-cluster student-test-resources student-test-all student-kafka-up student-kafka-shell student-kafka-reset student-kafka-cli student-kafka-releve check-tp-dir kafka-up
 
 help:
 	@echo 'Usage: make PROFILE=8|16|plus <target>'
 	@echo 'Developer: build smoke hadoop-up spark-up hive-up hive-spark-up down'
 	@echo 'Student: student-pull student-hadoop-up student-spark-up student-hive-up student-hive-spark-up student-kafka-up student-kafka-shell student-kafka-reset student-kafka-cli student-down'
-	@echo 'Student tests: student-test-all student-test-hdfs student-test-mapreduce student-test-spark student-test-hive student-test-integration student-test-cluster student-test-kafka student-test-resources'
+	@echo 'Student tests: student-test-all student-test-hdfs student-test-mapreduce student-test-spark student-test-hive student-test-integration student-test-cluster student-test-resources'
 	@echo 'Developer tests: test-hdfs test-mapreduce test-spark test-integration hive-test hive-spark-test'
 
 build-hadoop:
@@ -103,12 +105,9 @@ test-integration:
 down:
 	@$(COMPOSE) --profile hadoop --profile spark --profile hive-lite --profile hive-full --profile cluster --profile kafka down
 
-kafka-up:
-	@mkdir -p output/kafka
+kafka-up: check-tp-dir
+	@mkdir -p $(TP_DIR)/output/kafka
 	@$(COMPOSE) --profile kafka up -d --wait kafka kafka-client
-
-test-kafka:
-	@bash scripts/test-kafka.sh "$(COMPOSE)"
 
 reset:
 	@echo 'CAUTION: this deletes HDFS, Derby and PostgreSQL Hive metadata volumes.'
@@ -134,9 +133,13 @@ student-cluster-up:
 	@if [ '$(PROFILE)' != 'plus' ]; then echo 'Cluster multi-DataNode réservé à PROFILE=plus'; exit 2; fi
 	@$(STUDENT_COMPOSE) --profile hadoop --profile cluster up -d hadoop worker2
 
-student-kafka-up:
-	@mkdir -p output/kafka
+student-kafka-up: check-tp-dir
+	@mkdir -p $(TP_DIR)/output/kafka
 	@$(STUDENT_COMPOSE) --profile kafka up -d --wait kafka kafka-client
+
+# Le dossier du TP (scripts, données) est fourni avec le sujet, pas par ce dépôt : export TP_DIR=/chemin/du/dossier
+check-tp-dir:
+	@test -d '$(TP_DIR)' || { echo "Dossier du TP introuvable : '$(TP_DIR)'. Définissez TP_DIR (export TP_DIR=/chemin/du/dossier-du-tp) ou copiez-le dans ./mon-tp."; exit 2; }
 
 student-kafka-shell:
 	@$(STUDENT_COMPOSE) --profile kafka exec kafka-client bash
@@ -148,8 +151,14 @@ student-kafka-reset:
 student-kafka-cli:
 	@$(STUDENT_COMPOSE) --profile kafka exec -T kafka bash -c '/opt/kafka/bin/$(CMD)'
 
-student-test-kafka:
-	@bash scripts/test-kafka.sh "$(STUDENT_COMPOSE)"
+# Relevé de l'environnement pour le rapport : make PROFILE=8 student-kafka-releve
+student-kafka-releve: check-tp-dir
+	@mkdir -p $(TP_DIR)/output/kafka
+	@{ echo "date: $$(date -Iseconds)"; echo "profil: $(PROFILE)"; docker --version; docker compose version; \
+	  $(STUDENT_COMPOSE) --profile kafka ps; \
+	  $(STUDENT_COMPOSE) --profile kafka exec -T kafka bash -c '/opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --describe'; \
+	  $(STUDENT_COMPOSE) --profile kafka exec -T kafka bash -c '/opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:9092 --describe --all-groups'; \
+	} > $(TP_DIR)/output/kafka/releve.txt 2>&1; echo "Relevé écrit dans $(TP_DIR)/output/kafka/releve.txt"
 
 student-status:
 	@$(STUDENT_COMPOSE) ps -a

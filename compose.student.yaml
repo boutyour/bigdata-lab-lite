@@ -159,6 +159,7 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_LOG_RETENTION_HOURS: 720
+      KAFKA_LOG_RETENTION_CHECK_INTERVAL_MS: 5000   # démonstration de la rétention en classe (défaut : 5 min)
       KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
     ports:
       - "127.0.0.1:29092:29092"
@@ -187,11 +188,8 @@ services:
       timeout: 5s
       retries: 12
     volumes:
-      - ./tp:/workspace/tp:ro
-      - ./datasets:/workspace/datasets:ro
-      - ./output:/workspace/output
-      - ./tests/kafka:/workspace/tests-kafka:ro
-    working_dir: /workspace/tp/kafka-journal
+      - ${TP_DIR:-./mon-tp}:/workspace          # dossier du TP, fourni avec le sujet (hors de ce dépôt)
+    working_dir: /workspace
 
 volumes:
   kafka_data:
