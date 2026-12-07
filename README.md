@@ -90,11 +90,16 @@ make PROFILE=16 down
 make PROFILE=plus hive-spark-up
 make PROFILE=plus hive-spark-test
 
-# Démonstration d'un second DataNode
-make PROFILE=plus cluster-up
+# Démonstration de réplication HDFS avec un second DataNode
+make PROFILE=plus student-cluster-up
+make PROFILE=plus student-test-cluster
 
 make PROFILE=plus down
 ```
+
+La validation téléverse un fichier d'exemple dans HDFS, règle sa réplication à
+2 et affiche les deux emplacements de bloc. Le facteur de réplication HDFS par
+défaut reste à 1.
 
 ## Interfaces locales
 
