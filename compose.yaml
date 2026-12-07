@@ -201,23 +201,21 @@ services:
 
   kafka-client:
     profiles: [kafka]
-    image: python:3.12-slim
+    build:
+      context: ./docker/kafka-client
+    image: bigdata-lab/kafka-client:1.0
     depends_on:
       kafka:
         condition: service_healthy
     environment:
       KAFKA_BOOTSTRAP: kafka:9092
-      PIP_ROOT_USER_ACTION: ignore
-      PIP_DISABLE_PIP_VERSION_CHECK: "1"
-      PYTHONPATH: /tmp/py
-      HOME: /tmp
     user: "${UID:-1000}:${GID:-1000}"       # fichiers de output/ appartenant à l'étudiant
-    command: ["bash", "-c", "pip install -q --target /tmp/py 'confluent-kafka>=2.5' && touch /tmp/pret && exec sleep infinity"]
+    command: ["sleep", "infinity"]
     healthcheck:
-      test: ["CMD", "test", "-f", "/tmp/pret"]
+      test: ["CMD", "python3", "-c", "import confluent_kafka"]
       interval: 5s
-      timeout: 3s
-      retries: 60
+      timeout: 5s
+      retries: 12
     volumes:
       - ./tp:/workspace/tp:ro
       - ./datasets:/workspace/datasets:ro

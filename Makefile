@@ -104,6 +104,7 @@ down:
 	@$(COMPOSE) --profile hadoop --profile spark --profile hive-lite --profile hive-full --profile cluster --profile kafka down
 
 kafka-up:
+	@mkdir -p output/kafka
 	@$(COMPOSE) --profile kafka up -d --wait kafka kafka-client
 
 test-kafka:
@@ -134,6 +135,7 @@ student-cluster-up:
 	@$(STUDENT_COMPOSE) --profile hadoop --profile cluster up -d hadoop worker2
 
 student-kafka-up:
+	@mkdir -p output/kafka
 	@$(STUDENT_COMPOSE) --profile kafka up -d --wait kafka kafka-client
 
 student-kafka-shell:

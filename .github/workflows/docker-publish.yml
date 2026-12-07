@@ -26,6 +26,11 @@ jobs:
             dockerfile: docker/runtime/Dockerfile
             target: spark
             version: '3.5.7'
+          - name: kafka-client
+            context: docker/kafka-client
+            dockerfile: docker/kafka-client/Dockerfile
+            target: ''
+            version: '1.0'
           - name: hive-postgres
             context: docker/hive-postgres
             dockerfile: docker/hive-postgres/Dockerfile

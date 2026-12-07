@@ -80,3 +80,9 @@ def test_kafka_tp_files_exist():
     for name in ("producteur.py", "consommateur.py", "batch.py", "shopflow.py", "reinitialiser.py"):
         assert (ROOT / "tp/kafka-journal" / name).exists()
     assert (ROOT / "datasets/shopflow/commandes.jsonl").exists()
+
+
+def test_kafka_client_image_is_published_and_preinstalled():
+    assert "confluent-kafka==" in (ROOT / "docker/kafka-client/Dockerfile").read_text()
+    assert "kafka-client:1.0" in (ROOT / "compose.student.yaml").read_text()
+    assert "name: kafka-client" in (ROOT / ".github/workflows/docker-publish.yml").read_text()
