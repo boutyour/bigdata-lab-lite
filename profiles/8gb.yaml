@@ -1,5 +1,6 @@
 # 8 Go: un framework de calcul à la fois.
 # Hive = Hadoop + HiveServer2 léger (Derby embarqué). Spark doit être arrêté.
+# Kafka (courtier + client Python) : seul, sans Hadoop ni Spark.
 services:
   hadoop:
     mem_limit: 3000m
@@ -10,3 +11,9 @@ services:
   hive-lite:
     mem_limit: 1200m
     cpus: 1.5
+  kafka:
+    mem_limit: 1000m
+    cpus: 1.5
+  kafka-client:
+    mem_limit: 512m
+    cpus: 1.0

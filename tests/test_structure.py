@@ -66,3 +66,17 @@ def test_8gb_profile_is_bounded():
     assert "3000m" in text
     assert "2800m" in text
     assert "1200m" in text
+
+
+def test_kafka_service_is_bounded_and_ports_local():
+    compose = (ROOT / "compose.student.yaml").read_text()
+    assert "apache/kafka" in compose
+    assert '127.0.0.1:29092:29092' in compose
+    for profile in ("8gb", "16gb", "plus"):
+        assert "kafka-client:" in (ROOT / f"profiles/{profile}.yaml").read_text()
+
+
+def test_kafka_tp_files_exist():
+    for name in ("producteur.py", "consommateur.py", "batch.py", "shopflow.py", "reinitialiser.py"):
+        assert (ROOT / "tp/kafka-journal" / name).exists()
+    assert (ROOT / "datasets/shopflow/commandes.jsonl").exists()

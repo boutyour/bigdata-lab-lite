@@ -6,13 +6,13 @@ COMPOSE = docker compose -f compose.yaml -f profiles/plus.yaml
 STUDENT_COMPOSE = docker compose -f compose.student.yaml -f profiles/plus.yaml
 endif
 
-.PHONY: help check build build-hadoop build-spark build-hive benchmark-images smoke hadoop-up spark-up integration-up hive-up hive-shell hive-test hive-spark-up hive-spark-test cluster-up down reset status stats images logs-hadoop logs-spark logs-hive test-hdfs test-mapreduce test-spark test-integration student-pull student-hadoop-up student-spark-up student-hive-up student-hive-spark-up student-cluster-up student-down student-status student-test-hdfs student-test-mapreduce student-test-spark student-test-hive student-test-integration student-test-cluster student-test-resources student-test-all
+.PHONY: help check build build-hadoop build-spark build-hive benchmark-images smoke hadoop-up spark-up integration-up hive-up hive-shell hive-test hive-spark-up hive-spark-test cluster-up down reset status stats images logs-hadoop logs-spark logs-hive test-hdfs test-mapreduce test-spark test-integration student-pull student-hadoop-up student-spark-up student-hive-up student-hive-spark-up student-cluster-up student-down student-status student-test-hdfs student-test-mapreduce student-test-spark student-test-hive student-test-integration student-test-cluster student-test-resources student-test-all student-kafka-up student-kafka-shell student-kafka-reset student-kafka-cli student-test-kafka kafka-up test-kafka
 
 help:
 	@echo 'Usage: make PROFILE=8|16|plus <target>'
 	@echo 'Developer: build smoke hadoop-up spark-up hive-up hive-spark-up down'
-	@echo 'Student: student-pull student-hadoop-up student-spark-up student-hive-up student-hive-spark-up student-down'
-	@echo 'Student tests: student-test-all student-test-hdfs student-test-mapreduce student-test-spark student-test-hive student-test-integration student-test-cluster student-test-resources'
+	@echo 'Student: student-pull student-hadoop-up student-spark-up student-hive-up student-hive-spark-up student-kafka-up student-kafka-shell student-kafka-reset student-kafka-cli student-down'
+	@echo 'Student tests: student-test-all student-test-hdfs student-test-mapreduce student-test-spark student-test-hive student-test-integration student-test-cluster student-test-kafka student-test-resources'
 	@echo 'Developer tests: test-hdfs test-mapreduce test-spark test-integration hive-test hive-spark-test'
 
 build-hadoop:
@@ -101,14 +101,20 @@ test-integration:
 	@$(COMPOSE) exec -T spark spark-submit --master 'local[2]' --driver-memory 1g /workspace/tp/05-spark-hdfs/read_hdfs.py
 
 down:
-	@$(COMPOSE) --profile hadoop --profile spark --profile hive-lite --profile hive-full --profile cluster down
+	@$(COMPOSE) --profile hadoop --profile spark --profile hive-lite --profile hive-full --profile cluster --profile kafka down
+
+kafka-up:
+	@$(COMPOSE) --profile kafka up -d --wait kafka kafka-client
+
+test-kafka:
+	@bash scripts/test-kafka.sh "$(COMPOSE)"
 
 reset:
 	@echo 'CAUTION: this deletes HDFS, Derby and PostgreSQL Hive metadata volumes.'
-	@$(COMPOSE) --profile hadoop --profile spark --profile hive-lite --profile hive-full --profile cluster down -v
+	@$(COMPOSE) --profile hadoop --profile spark --profile hive-lite --profile hive-full --profile cluster --profile kafka down -v
 
 student-pull:
-	@$(STUDENT_COMPOSE) --profile hadoop --profile spark --profile hive-lite --profile hive-full --profile cluster pull
+	@$(STUDENT_COMPOSE) --profile hadoop --profile spark --profile hive-lite --profile hive-full --profile cluster --profile kafka pull
 
 student-hadoop-up:
 	@$(STUDENT_COMPOSE) --profile hadoop up -d hadoop
@@ -127,11 +133,27 @@ student-cluster-up:
 	@if [ '$(PROFILE)' != 'plus' ]; then echo 'Cluster multi-DataNode réservé à PROFILE=plus'; exit 2; fi
 	@$(STUDENT_COMPOSE) --profile hadoop --profile cluster up -d hadoop worker2
 
+student-kafka-up:
+	@$(STUDENT_COMPOSE) --profile kafka up -d --wait kafka kafka-client
+
+student-kafka-shell:
+	@$(STUDENT_COMPOSE) --profile kafka exec kafka-client bash
+
+student-kafka-reset:
+	@$(STUDENT_COMPOSE) --profile kafka exec -T kafka-client python3 reinitialiser.py
+
+# Outils Kafka en ligne de commande : make PROFILE=8 student-kafka-cli CMD="kafka-topics.sh --list"
+student-kafka-cli:
+	@$(STUDENT_COMPOSE) --profile kafka exec -T kafka bash -c '/opt/kafka/bin/$(CMD)'
+
+student-test-kafka:
+	@bash scripts/test-kafka.sh "$(STUDENT_COMPOSE)"
+
 student-status:
 	@$(STUDENT_COMPOSE) ps -a
 
 student-down:
-	@$(STUDENT_COMPOSE) --profile hadoop --profile spark --profile hive-lite --profile hive-full --profile cluster down
+	@$(STUDENT_COMPOSE) --profile hadoop --profile spark --profile hive-lite --profile hive-full --profile cluster --profile kafka down
 
 student-test-hdfs:
 	@bash scripts/test-hdfs.sh "$(STUDENT_COMPOSE)"

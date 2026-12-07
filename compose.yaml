@@ -168,7 +168,65 @@ services:
       - datanode2:/data/datanode
     stop_grace_period: 40s
 
+  # ---------- Kafka : journal d'événements (module M2421, TP Kafka) ----------
+  kafka:
+    profiles: [kafka]
+    image: apache/kafka:3.9.0
+    hostname: kafka
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:29092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_LOG_RETENTION_HOURS: 720
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+    ports:
+      - "127.0.0.1:29092:29092"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server kafka:9092 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 15s
+
+  kafka-client:
+    profiles: [kafka]
+    image: python:3.12-slim
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP: kafka:9092
+      PIP_ROOT_USER_ACTION: ignore
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      PYTHONPATH: /tmp/py
+      HOME: /tmp
+    user: "${UID:-1000}:${GID:-1000}"       # fichiers de output/ appartenant à l'étudiant
+    command: ["bash", "-c", "pip install -q --target /tmp/py 'confluent-kafka>=2.5' && touch /tmp/pret && exec sleep infinity"]
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/pret"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+    volumes:
+      - ./tp:/workspace/tp:ro
+      - ./datasets:/workspace/datasets:ro
+      - ./output:/workspace/output
+      - ./tests/kafka:/workspace/tests-kafka:ro
+    working_dir: /workspace/tp/kafka-journal
+
 volumes:
+  kafka_data:
   namenode:
   datanode:
   datanode2:

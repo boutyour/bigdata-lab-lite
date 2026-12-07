@@ -15,3 +15,9 @@ services:
   worker2:
     mem_limit: 2200m
     cpus: 2.0
+  kafka:
+    mem_limit: 1500m
+    cpus: 2.0
+  kafka-client:
+    mem_limit: 1024m
+    cpus: 2.0
