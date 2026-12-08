@@ -8,7 +8,7 @@ COMPOSE = docker compose -f compose.yaml -f profiles/plus.yaml
 STUDENT_COMPOSE = docker compose -f compose.student.yaml -f profiles/plus.yaml
 endif
 
-.PHONY: help check build build-hadoop build-spark build-hive benchmark-images smoke hadoop-up spark-up integration-up hive-up hive-shell hive-test hive-spark-up hive-spark-test cluster-up down reset status stats images logs-hadoop logs-spark logs-hive test-hdfs test-mapreduce test-spark test-integration student-pull student-hadoop-up student-spark-up student-hive-up student-hive-spark-up student-cluster-up student-down student-status student-test-hdfs student-test-mapreduce student-test-spark student-test-hive student-test-integration student-test-cluster student-test-resources student-test-all student-kafka-up student-kafka-shell student-kafka-reset student-kafka-cli student-kafka-releve check-tp-dir kafka-up
+.PHONY: student-pipeline-up help check build build-hadoop build-spark build-hive benchmark-images smoke hadoop-up spark-up integration-up hive-up hive-shell hive-test hive-spark-up hive-spark-test cluster-up down reset status stats images logs-hadoop logs-spark logs-hive test-hdfs test-mapreduce test-spark test-integration student-pull student-hadoop-up student-spark-up student-hive-up student-hive-spark-up student-cluster-up student-down student-status student-test-hdfs student-test-mapreduce student-test-spark student-test-hive student-test-integration student-test-cluster student-test-resources student-test-all student-pipeline-up student-kafka-up student-kafka-shell student-kafka-reset student-kafka-cli student-kafka-releve check-tp-dir student-hadoop-shell kafka-up
 
 help:
 	@echo 'Usage: make PROFILE=8|16|plus <target>'
@@ -116,11 +116,23 @@ reset:
 student-pull:
 	@$(STUDENT_COMPOSE) --profile hadoop --profile spark --profile hive-lite --profile hive-full --profile cluster --profile kafka pull
 
-student-hadoop-up:
-	@$(STUDENT_COMPOSE) --profile hadoop up -d hadoop
+student-hadoop-up: check-tp-dir
+	@mkdir -p $(TP_DIR)/output
+	@chmod a+rwx $(TP_DIR)/output   # l'utilisateur du conteneur (uid 10001) doit pouvoir y écrire
+	@$(STUDENT_COMPOSE) --profile hadoop up -d --wait hadoop
 
-student-spark-up:
+# Terminal dans le conteneur Hadoop (dossier du TP monté dans /mon-tp)
+student-hadoop-shell:
+	@$(STUDENT_COMPOSE) --profile hadoop exec -w /mon-tp hadoop bash -l
+
+student-spark-up: check-tp-dir
+	@mkdir -p $(TP_DIR)/output
+	@chmod a+rwx $(TP_DIR)/output   # l'utilisateur du conteneur (uid 10001) doit pouvoir y écrire
 	@$(STUDENT_COMPOSE) --profile spark up -d spark
+
+# Terminal dans le conteneur Spark (dossier du TP monté dans /mon-tp)
+student-spark-shell:
+	@$(STUDENT_COMPOSE) --profile spark exec -w /mon-tp spark bash -l
 
 student-hive-up:
 	@if [ '$(PROFILE)' = '8' ]; then 		$(STUDENT_COMPOSE) --profile hadoop --profile hive-lite up -d hadoop hive-lite; 	else 		$(STUDENT_COMPOSE) --profile hadoop --profile hive-full up -d hadoop postgres metastore hive-full; 	fi
@@ -132,6 +144,12 @@ student-hive-spark-up:
 student-cluster-up:
 	@if [ '$(PROFILE)' != 'plus' ]; then echo 'Cluster multi-DataNode réservé à PROFILE=plus'; exit 2; fi
 	@$(STUDENT_COMPOSE) --profile hadoop --profile cluster up -d hadoop worker2
+
+# Chaîne complète du TP8 : HDFS + YARN, Spark et Kafka
+student-pipeline-up: check-tp-dir
+	@mkdir -p $(TP_DIR)/output
+	@chmod a+rwx $(TP_DIR)/output
+	@$(STUDENT_COMPOSE) --profile hadoop --profile spark --profile kafka up -d --wait hadoop spark kafka kafka-client
 
 student-kafka-up: check-tp-dir
 	@mkdir -p $(TP_DIR)/output/kafka

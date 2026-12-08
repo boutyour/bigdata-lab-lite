@@ -40,7 +40,7 @@ RUN set -eux;     base="https://archive.apache.org/dist/spark/spark-${SPARK_VERS
 # Java 17 + Python runtime. This is deliberately separate from Java 11 because
 # forcing one JVM version across Hadoop/Spark/Hive would increase compatibility risk.
 FROM ${TEMURIN17} AS java17-python-runtime
-RUN apt-get update  && apt-get install -y --no-install-recommends python3 python3-minimal procps tini bash  && rm -rf /var/lib/apt/lists/*  && groupadd -g 10001 bigdata  && useradd -m -u 10001 -g bigdata -s /bin/bash bigdata
+RUN apt-get update  && apt-get install -y --no-install-recommends python3 python3-minimal python3-numpy python3-pip procps tini bash  && rm -rf /var/lib/apt/lists/*  && groupadd -g 10001 bigdata  && useradd -m -u 10001 -g bigdata -s /bin/bash bigdata
 
 FROM java17-python-runtime AS spark
 ARG SPARK_VERSION=3.5.7

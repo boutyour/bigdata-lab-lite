@@ -14,6 +14,7 @@ services:
       - datanode:/data/datanode
       - ./tp:/workspace/tp:ro
       - ./datasets:/workspace/datasets:ro
+      - ${TP_DIR:-./mon-tp}:/mon-tp          # dossier du TP, fourni avec le sujet (hors de ce dépôt)
     stop_grace_period: 40s
     healthcheck:
       test: ["CMD-SHELL", "hdfs dfsadmin -safemode get | grep -q OFF"]
@@ -35,6 +36,7 @@ services:
       - ./tp:/workspace/tp:ro
       - ./datasets:/workspace/datasets:ro
       - ./output:/workspace/output
+      - ${TP_DIR:-./mon-tp}:/mon-tp          # dossier du TP, fourni avec le sujet (hors de ce dépôt)
     working_dir: /workspace
 
   hive-lite:
